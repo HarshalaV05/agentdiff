@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "trace_id": "baseline-001",
+  "steps": [
+    {
+      "tool": "search",
+      "arguments": {"query": "weather in Paris"},
+      "output": {"temperature_c": 18},
+      "tokens": {"input": 120, "output": 24},
+      "latency_ms": 83
+    },
+    {
+      "tool": null,
+      "arguments": null,
+      "output": "It is 18 C in Paris.",
+      "tokens": {"input": 35, "output": 12},
+      "latency_ms": 41
+    }
+  ]
+}

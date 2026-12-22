@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "trace_id": "candidate-regression-001",
+  "steps": [
+    {
+      "tool": "search",
+      "arguments": {"query": "weather in Berlin"},
+      "output": {"temperature_c": 9},
+      "tokens": {"input": 220, "output": 46},
+      "latency_ms": 240
+    },
+    {
+      "tool": null,
+      "arguments": null,
+      "output": "It is 9 C in Berlin.",
+      "tokens": {"input": 60, "output": 18},
+      "latency_ms": 72
+    }
+  ]
+}

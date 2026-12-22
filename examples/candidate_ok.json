@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "trace_id": "candidate-ok-001",
+  "steps": [
+    {
+      "tool": "search",
+      "arguments": {"query": "weather in Paris"},
+      "output": {"temperature_c": 18},
+      "tokens": {"input": 121, "output": 24},
+      "latency_ms": 85
+    },
+    {
+      "tool": null,
+      "arguments": null,
+      "output": "It is 18 C in Paris.",
+      "tokens": {"input": 36, "output": 12},
+      "latency_ms": 42
+    }
+  ]
+}
