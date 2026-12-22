@@ -131,3 +131,13 @@ Drop first, in this order, if scope or schedule tightens:
 3. **MCP server**: defer until the trace, policy, and CLI contracts are stable.
 
 Also keep agent execution, automatic instrumentation, provider-specific pricing, and semantic output judging out of the first release. The initial product compares recorded behavior.
+
+## Decisions after review
+
+- The tool sequence consists of steps with a non-null `tool`. Non-tool steps count only toward token and latency totals.
+- Tool sequences are aligned with a sequence-alignment algorithm (difflib.SequenceMatcher on tool names). Arguments are compared only for matched pairs; unmatched steps are reported as insertions or deletions.
+- v0.1 tolerance modes: exact, absolute, percent (tokens and latency), plus optional ignore_argument_paths. max_total is deferred.
+- Policy gains optional `forbidden_tools` and `max_steps`.
+- `check` accepts repeated `--candidate` flags or a directory of traces. One candidate means N = 1.
+- Exit codes: 0 pass, 1 regression or policy violation, 2 invalid input or policy file.
+- Milestone 8 includes: GitHub Actions CI (ruff, mypy, pytest on Python 3.11 and 3.12), a reusable action that posts the Markdown report as a PR comment, and a PyPI release.
