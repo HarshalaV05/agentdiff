@@ -1,0 +1,21 @@
+version: 1
+baseline: traces/baseline.json
+candidates:
+  - traces/candidate_ok.json
+compare:
+  tool_sequence: exact
+  arguments: exact
+  output: ignore
+  tokens:
+    mode: percent
+    value: 10
+  latency:
+    mode: absolute
+    value: 25
+  ignore_argument_paths: []
+forbidden_tools:
+  - shell
+max_steps: 20
+stability:
+  runs: 1
+  minimum_score: 1.0
