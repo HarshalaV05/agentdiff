@@ -1,1 +1,1 @@
-| 2026-12-22 | Build | deterministic diff core (compare.py) | GPT-6-Luna | high | core logic; design proposed and reviewed first, 8 changes requested before approval | 20 tests pass, 96% coverage, verified locally | 7197bbc |
+| 2026-12-22 | Build | deterministic diff core (compare.py) | GPT-6-Luna | high | core logic; design proposed and reviewed first, 8 changes requested before approval | 20 tests pass, 96% coverage, verified locally; XX% limit left | 7197bbc |
