@@ -6,13 +6,21 @@ AgentDiff compares recorded AI agent traces and checks tool behavior and resourc
 
 Agent behavior can regress between versions, while a CI check needs a repeatable way to compare a baseline with candidate runs. AgentDiff reads local JSON traces and applies deterministic sequence, argument, and resource rules without calling an agent or a model service.
 
-The supplied research notes describe promptfoo, DeepEval, LangSmith AgentEvals, dryfire, and rubricate as tools that check agent trajectories against expectations, with expectations written by hand in several of the reviewed workflows. AgentDiff is aimed at baseline-to-candidate trace comparison, tolerance rules, and repeated-run stability. The notes do not establish that the reviewed tools lack these combined workflows, so no exclusivity claim is made. See [the notes](docs/01-understand.md) for the specific findings and their limits.
+The supplied research notes describe promptfoo, DeepEval, LangSmith AgentEvals, dryfire, and rubricate as tools that check agent trajectories against expectations, with expectations written by hand in several of the reviewed workflows. AgentDiff is aimed at baseline-to-candidate trace comparison, tolerance rules, and repeated-run stability. The notes do not establish that the reviewed tools lack these combined workflows, so no exclusivity claim is made. See [the notes](https://github.com/HarshalaV05/agentdiff/blob/main/docs/01-understand.md) for the specific findings and their limits.
 
 ## 60-second quickstart
 
-Install from a checkout:
+Install from PyPI:
 
 ```bash
+pip install agentdiff
+```
+
+From source:
+
+```bash
+git clone https://github.com/HarshalaV05/agentdiff.git
+cd agentdiff
 python -m pip install -e '.[dev]'
 ```
 
@@ -62,11 +70,12 @@ Exit status is `0` for a passing check, `1` for a regression or a score below th
 
 | Rule | Change | Steps | Delta / detail | Result |
 |---|---|---|---|---|
-| arguments | argument | 0 / 0 | 'weather in Paris' → 'weather in Berlin' | FAIL |
-| input | metric | None / None | 125.0 (allowed 0.0) | FAIL |
-| output | metric | None / None | 28.0 (allowed 0.0) | FAIL |
-| total | metric | None / None | 153.0 (allowed 0.0) | FAIL |
-| latency | metric | None / None | 188.0 (allowed 0.0) | FAIL |
+| arguments | argument | 0 / 0 | path=$.query; 'weather in Paris' → 'weather in Berlin' | FAIL |
+| input tokens | metric | - | 155 → 280 (delta +125, allowed 15.5, percent) | FAIL |
+| output tokens | metric | - | 36 → 64 (delta +28, allowed 3.6, percent) | FAIL |
+| total tokens | metric | - | 191 → 344 (delta +153, allowed 19.1, percent) | FAIL |
+| latency | metric | - | 124.0 → 312.0 (delta +188, allowed 25, absolute) | FAIL |
+| max_steps | metric | 2 / 2 | 2 → 2 (max 20) | PASS |
 ```
 
 ## Benchmark
@@ -74,7 +83,6 @@ Exit status is `0` for a passing check, `1` for a regression or a score below th
 The seeded benchmark is a regression self-test on injected cases. Its results do not claim real-world detection rates:
 
 - Seed: `7421`
-- Regression cases detected: 8/8
 - Injected regressions detected: 8/8
 - False positives: 0/8
 - False-positive rate: 0.000%
@@ -83,7 +91,7 @@ Run `python benchmarks/run_benchmark.py` to regenerate benchmark cases and measu
 
 ## Policy reference
 
-Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability scores passing runs over the supplied candidate count and checks `minimum_score`.
+Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability scores passing runs over the supplied candidate count and checks `minimum_score`.
 
 ## Learn a draft policy
 
@@ -128,7 +136,7 @@ traces, invalid headroom, or an existing output without `--force`).
 
 ## GitHub Actions
 
-The reusable [composite action](action.yml) runs `agentdiff check --format markdown` and can post its report to a pull request. After checking out your repository and setting up Python, use:
+The reusable [composite action](https://github.com/HarshalaV05/agentdiff/blob/main/action.yml) runs `agentdiff check --format markdown` and can post its report to a pull request. After checking out your repository and setting up Python, use:
 
 ```yaml
 permissions:
@@ -140,7 +148,7 @@ steps:
   - uses: actions/setup-python@v5
     with:
       python-version: "3.12"
-  - uses: HarshalaV05/agentdiff@v0.1.0
+  - uses: HarshalaV05/agentdiff@v0.1.1
     with:
       policy: agentdiff.yaml
       candidates: |
