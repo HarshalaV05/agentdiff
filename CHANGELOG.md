@@ -5,6 +5,7 @@ All notable changes to AgentDiff are recorded here.
 ## 0.1.1
 
 - README fixes for PyPI: absolute links, current example output, install instructions.
+- The PyPI package is published as `behaviordiff` and installs the `agentdiff` command.
 
 ## 0.1.0
 
