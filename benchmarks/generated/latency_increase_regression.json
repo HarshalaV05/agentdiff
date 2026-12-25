@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "trace_id": "latency_increase",
+  "steps": [
+    {
+      "tool": "search",
+      "arguments": {
+        "query": {
+          "text": "weather",
+          "limit": 3
+        }
+      },
+      "tokens": {
+        "input": 10,
+        "output": 5
+      },
+      "latency_ms": 21
+    },
+    {
+      "tool": "summarize",
+      "arguments": {
+        "style": "brief"
+      },
+      "tokens": {
+        "input": 8,
+        "output": 4
+      },
+      "latency_ms": 15
+    }
+  ]
+}

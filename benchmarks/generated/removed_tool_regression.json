@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "trace_id": "removed_tool",
+  "steps": [
+    {
+      "tool": "summarize",
+      "arguments": {
+        "style": "brief"
+      },
+      "tokens": {
+        "input": 8,
+        "output": 4
+      },
+      "latency_ms": 15
+    }
+  ]
+}
