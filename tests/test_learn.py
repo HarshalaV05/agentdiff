@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from agentdiff.cli import app
@@ -23,6 +24,50 @@ def invoke_learn(paths: list[Path], output: Path, *options: str):
     return CliRunner().invoke(app, args)
 
 
+@pytest.mark.parametrize(
+    ("scenario", "trace_count", "headroom"),
+    [
+        ("identical", 2, 0),
+        ("varying_tokens", 2, 0),
+        ("varying_latency", 2, 0),
+        ("missing_metrics", 2, 0),
+        ("varying_tokens", 5, 25),
+    ],
+)
+def test_learned_policy_accepts_every_input_trace(
+    tmp_path: Path, scenario: str, trace_count: int, headroom: int
+) -> None:
+    traces: list[Path] = []
+    for index in range(trace_count):
+        step: dict = {"tool": "search", "arguments": {"query": "weather"}}
+        if scenario != "missing_metrics":
+            token_variation = index if scenario == "varying_tokens" else 0
+            latency_variation = index if scenario == "varying_latency" else 0
+            step["tokens"] = {
+                "input": 10 + token_variation,
+                "output": 5 + token_variation,
+            }
+            step["latency_ms"] = 20 + latency_variation
+        path = tmp_path / f"{scenario}-{index}.json"
+        write_trace(path, [step])
+        traces.append(path)
+
+    output = tmp_path / f"{scenario}-{trace_count}-{headroom}.yaml"
+    result = invoke_learn(
+        traces, output, "--headroom-percent", str(headroom)
+    )
+
+    assert result.exit_code == 0, result.output
+    policy = load_policy(output)
+    baseline = load_trace(policy.baseline)
+    for path in traces:
+        candidate = load_trace(path)
+        comparison = compare_traces(baseline, candidate, comparison_options(policy))
+        rules = evaluate_policy_rules(policy, candidate)
+        assert comparison.passed, f"{scenario}: {path} failed comparison"
+        assert all(item.passed for item in rules), f"{scenario}: {path} failed rules"
+
+
 def test_learn_round_trip_with_variable_missing_argument(tmp_path) -> None:
     traces = sorted(Path("examples/good_runs").glob("*.json"))
     output = tmp_path / "agentdiff.yaml"
@@ -34,9 +79,9 @@ def test_learn_round_trip_with_variable_missing_argument(tmp_path) -> None:
     baseline = load_trace(policy.baseline)
     for path in traces:
         candidate = load_trace(path)
-        result = compare_traces(baseline, candidate, comparison_options(policy))
+        comparison = compare_traces(baseline, candidate, comparison_options(policy))
         rules = evaluate_policy_rules(policy, candidate)
-        assert result.passed
+        assert comparison.passed
         assert all(item.passed for item in rules)
 
 
@@ -58,6 +103,36 @@ def test_learn_rejects_single_trace_and_guards_overwrite(tmp_path) -> None:
     result = invoke_learn([trace, trace], output)
     assert result.exit_code == 2
     assert output.read_text() == "preserve me"
+
+
+def test_learn_rejects_trace_without_tool_calls(tmp_path) -> None:
+    empty = tmp_path / "empty.json"
+    nonempty = tmp_path / "nonempty.json"
+    write_trace(empty, [{"arguments": {"note": "not a tool call"}}])
+    write_trace(nonempty, [{"tool": "x", "arguments": {}}])
+    output = tmp_path / "policy.yaml"
+
+    result = invoke_learn([empty, nonempty], output)
+
+    assert result.exit_code == 2
+    assert str(empty) in result.output
+    assert "no tool-call steps" in result.output
+    assert not output.exists()
+
+
+def test_learn_rejects_non_finite_or_negative_headroom(tmp_path) -> None:
+    traces = sorted(Path("examples/good_runs").glob("*.json"))[:2]
+    for index, value in enumerate(("nan", "inf", "-inf", "-1")):
+        output = tmp_path / f"policy-{index}.yaml"
+
+        result = invoke_learn(
+            traces, output, "--headroom-percent", value
+        )
+
+        assert result.exit_code == 2
+        assert "headroom-percent must be a finite non-negative number" in result.output
+        assert "Traceback" not in result.output
+        assert not output.exists()
 
 
 def test_learn_headroom_and_missing_measurement_notes(tmp_path) -> None:

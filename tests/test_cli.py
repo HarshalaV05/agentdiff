@@ -169,7 +169,7 @@ def test_metric_findings_name_metric_and_tolerance_in_all_formats() -> None:
     ]
     text = runner.invoke(app, args)
     assert (
-        "total tokens: 191 -> 193 (delta +2, allowed 19.1, percent) PASS"
+        "total tokens steps=-: 191 -> 193 (delta +2, allowed 19.1, percent) PASS"
         in text.stdout
     )
     markdown = runner.invoke(app, [*args, "--format", "markdown"])
@@ -182,3 +182,43 @@ def test_metric_findings_name_metric_and_tolerance_in_all_formats() -> None:
     ]
     assert metrics[0]["metric_name"] == "input tokens"
     assert metrics[0]["tolerance_mode"] == "percent"
+
+
+def test_max_steps_markdown_shows_baseline_and_candidate_counts(tmp_path) -> None:
+    baseline = tmp_path / "baseline.json"
+    candidate = tmp_path / "candidate.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "trace_id": "baseline",
+                "steps": [{"tool": "a"}, {"tool": "b"}],
+            }
+        )
+    )
+    candidate.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "trace_id": "candidate",
+                "steps": [{"tool": "a"}, {"tool": "b"}, {"tool": "c"}],
+            }
+        )
+    )
+    policy = tmp_path / "policy.yaml"
+    policy.write_text(f"version: 1\nbaseline: {baseline.name}\nmax_steps: 4\n")
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "diff",
+            str(baseline),
+            str(candidate),
+            "--policy",
+            str(policy),
+            "--format",
+            "markdown",
+        ],
+    )
+
+    assert "| max_steps | metric | 2 / 3 | 2 → 3 (max 4) | PASS |" in result.stdout

@@ -1,5 +1,6 @@
 """Command line interface for AgentDiff."""
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -41,8 +42,10 @@ def learn(
     if len(traces) < 2:
         typer.echo("learn requires at least two traces", err=True)
         raise typer.Exit(2)
-    if headroom_percent < 0:
-        typer.echo("headroom-percent must be non-negative", err=True)
+    if not math.isfinite(headroom_percent) or headroom_percent < 0:
+        typer.echo(
+            "headroom-percent must be a finite non-negative number", err=True
+        )
         raise typer.Exit(2)
     if output.exists() and not force:
         typer.echo(
@@ -124,6 +127,12 @@ def _run_comparison(
         baseline, candidate, None if policy is None else comparison_options(policy)
     )
     policy_findings = [] if policy is None else evaluate_policy_rules(policy, candidate)
+    for finding in policy_findings:
+        if finding.rule == "max_steps":
+            finding.baseline_step_index = len(baseline.steps)
+            finding.candidate_step_index = len(candidate.steps)
+            finding.old_value = len(baseline.steps)
+            finding.new_value = len(candidate.steps)
     return result, policy_findings
 
 

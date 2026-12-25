@@ -78,8 +78,11 @@ def learn_policy(
     """Infer a validated policy and return it with review notes and ignored paths."""
     if len(traces) < 2:
         raise ValueError("learn requires at least two traces")
-    if headroom_percent < 0:
-        raise ValueError("headroom-percent must be non-negative")
+    if not math.isfinite(headroom_percent) or headroom_percent < 0:
+        raise ValueError("headroom-percent must be a finite non-negative number")
+    for trace, path in zip(traces, paths, strict=True):
+        if not trace.tool_call_steps():
+            raise ValueError(f"{path}: trace has no tool-call steps")
     sequences = [_sequence(trace) for trace in traces]
     reference = sequences[0]
     differences: list[str] = []
