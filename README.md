@@ -1,0 +1,122 @@
+# AgentDiff
+
+AgentDiff compares recorded AI agent traces and checks tool behavior and resource changes against a versioned policy.
+
+## Why AgentDiff
+
+Agent behavior can regress between versions, while a CI check needs a repeatable way to compare a baseline with candidate runs. AgentDiff reads local JSON traces and applies deterministic sequence, argument, and resource rules without calling an agent or a model service.
+
+The supplied research notes describe promptfoo, DeepEval, LangSmith AgentEvals, dryfire, and rubricate as tools that check agent trajectories against expectations, with expectations written by hand in several of the reviewed workflows. AgentDiff is aimed at baseline-to-candidate trace comparison, tolerance rules, and repeated-run stability. The notes do not establish that the reviewed tools lack these combined workflows, so no exclusivity claim is made. See [the notes](docs/01-understand.md) for the specific findings and their limits.
+
+## 60-second quickstart
+
+Install from a checkout:
+
+```bash
+python -m pip install -e '.[dev]'
+```
+
+Compare the included traces:
+
+```bash
+agentdiff diff examples/baseline.json examples/candidate_ok.json --policy examples/agentdiff.yaml
+agentdiff diff examples/baseline.json examples/candidate_regression.json --policy examples/agentdiff.yaml --format markdown
+```
+
+Without a policy, every measurement is compared exactly. Use a policy to set resource tolerances, as in the quickstart commands above.
+
+Check a candidate using a policy. Save this as `agentdiff.yaml`:
+
+```yaml
+version: 1
+baseline: examples/baseline.json
+compare:
+  tool_sequence: exact
+  arguments: exact
+  output: ignore
+  tokens:
+    mode: percent
+    value: 10
+  latency:
+    mode: absolute
+    value: 25
+stability:
+  runs: 1
+  minimum_score: 1.0
+```
+
+Then run:
+
+```bash
+agentdiff check --policy agentdiff.yaml --candidate examples/candidate_ok.json --format markdown
+```
+
+Exit status is `0` for a passing check, `1` for a regression or a score below the policy minimum, and `2` for invalid input or policy.
+
+## Example output
+
+```text
+# diff
+
+**Verdict: FAIL**
+
+| Rule | Change | Steps | Delta / detail | Result |
+|---|---|---|---|---|
+| arguments | argument | 0 / 0 | 'weather in Paris' → 'weather in Berlin' | FAIL |
+| input | metric | None / None | 125.0 (allowed 0.0) | FAIL |
+| output | metric | None / None | 28.0 (allowed 0.0) | FAIL |
+| total | metric | None / None | 153.0 (allowed 0.0) | FAIL |
+| latency | metric | None / None | 188.0 (allowed 0.0) | FAIL |
+```
+
+## Benchmark
+
+The seeded benchmark is a regression self-test on injected cases. Its results do not claim real-world detection rates:
+
+- Seed: `7421`
+- Regression cases detected: 8/8
+- Injected regressions detected: 8/8
+- False positives: 0/8
+- False-positive rate: 0.000%
+
+Run `python benchmarks/run_benchmark.py` to regenerate benchmark cases and measured results.
+
+## Policy reference
+
+Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability scores passing runs over the supplied candidate count and checks `minimum_score`.
+
+## Limitations
+
+- AgentDiff evaluates supplied traces; it does not execute or instrument an agent.
+- Traces must use the documented version 1 JSON format.
+- Outputs are ignored by default; comparison supports exact output matching when enabled in policy.
+- Missing token or latency measurements remain unavailable and can fail exact metric comparisons.
+- Tool sequence alignment is deterministic but does not infer semantic equivalence between calls.
+- The benchmark is a small synthetic suite, not evidence of performance on production agents or a comparison with other products.
+- The research notes identify competitive workflow coverage as unverified; the notes recommend checking sources again before making broader claims.
+
+## GitHub Actions
+
+The reusable [composite action](action.yml) runs `agentdiff check --format markdown` and can post its report to a pull request. After checking out your repository and setting up Python, use:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: actions/setup-python@v5
+    with:
+      python-version: "3.12"
+  - uses: HarshalaV05/agentdiff@v0.1.0
+    with:
+      policy: agentdiff.yaml
+      candidates: |
+        traces/candidate-1.json
+        traces/candidate-2.json
+      pr-number: ${{ github.event.pull_request.number }}
+      github-token: ${{ github.token }}
+```
+
+The action installs AgentDiff from the referenced action checkout, prints the Markdown report, and comments on the supplied PR number. Omit `pr-number` to skip commenting; the token then is not needed.
