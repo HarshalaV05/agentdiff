@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "agentdiff"
 version = "0.1.0"
 description = "Compare AI agent traces and gate regressions with deterministic policies"
+readme = "README.md"
 requires-python = ">=3.11"
 classifiers = [
     "Development Status :: 3 - Alpha",
