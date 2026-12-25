@@ -46,6 +46,16 @@ def test_unknown_field_names_field(tmp_path) -> None:
         load_policy(path)
 
 
+def test_malformed_yaml_and_missing_policy_have_clear_errors(tmp_path) -> None:
+    """Malformed YAML and absent policy files become readable policy errors."""
+    malformed = tmp_path / "malformed.yaml"
+    malformed.write_text("version: [unterminated\n", encoding="utf-8")
+    with pytest.raises(PolicyError, match="Could not read policy"):
+        load_policy(malformed)
+    with pytest.raises(PolicyError, match="Could not read policy"):
+        load_policy(tmp_path / "missing.yaml")
+
+
 @pytest.mark.parametrize(
     "raw",
     [

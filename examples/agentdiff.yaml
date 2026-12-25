@@ -1,7 +1,7 @@
 version: 1
-baseline: traces/baseline.json
+baseline: examples/baseline.json
 candidates:
-  - traces/candidate_ok.json
+  - examples/candidate_ok.json
 compare:
   tool_sequence: exact
   arguments: exact

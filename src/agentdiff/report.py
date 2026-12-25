@@ -8,6 +8,30 @@ from agentdiff.models import ComparisonResult, Finding
 
 def _finding_text(finding: Finding) -> str:
     """Format one finding as a concise human-readable line."""
+    if finding.metric_name is not None:
+        delta = finding.observed_delta
+        signed_delta = f"{delta:+g}" if isinstance(delta, (int, float)) else str(delta)
+        allowed = (
+            f"{finding.allowed_delta:g}"
+            if isinstance(finding.allowed_delta, (int, float))
+            else str(finding.allowed_delta)
+        )
+        before = (
+            f"{finding.old_value:g}"
+            if finding.old_value is not None
+            else "unavailable"
+        )
+        after = (
+            f"{finding.new_value:g}"
+            if finding.new_value is not None
+            else "unavailable"
+        )
+        return (
+            f"{finding.metric_name or finding.rule}: {before} -> {after} "
+            f"(delta {signed_delta}, allowed {allowed}, "
+            f"{finding.tolerance_mode.value if finding.tolerance_mode else 'exact'}) "
+            f"{'PASS' if finding.passed else 'FAIL'}"
+        )
     steps = (
         f"baseline={finding.baseline_step_index} "
         f"candidate={finding.candidate_step_index}"
@@ -39,6 +63,70 @@ def render_json(data: Any) -> str:
     if hasattr(data, "model_dump"):
         data = data.model_dump(mode="json")
     return json.dumps(data, indent=2, sort_keys=True)
+
+
+def render_markdown(
+    title: str,
+    findings: list[Finding],
+    passed: bool,
+    stability: dict[str, Any] | None = None,
+) -> str:
+    """Render a comparison or check result as a concise Markdown report."""
+    lines = [f"# {title}", "", f"**Verdict: {'PASS' if passed else 'FAIL'}**", ""]
+    lines.extend(
+        ["| Rule | Change | Steps | Delta / detail | Result |", "|---|---|---|---|---|"]
+    )
+    if findings:
+        for finding in findings:
+            steps = f"{finding.baseline_step_index} / {finding.candidate_step_index}"
+            mode = (
+                finding.tolerance_mode.value
+                if finding.tolerance_mode is not None
+                else "exact"
+            )
+            detail = (
+                (
+                    f"{finding.old_value} → {finding.new_value} "
+                    f"(delta {finding.observed_delta:+g}, "
+                    f"allowed {finding.allowed_delta:g}, "
+                    f"{mode})"
+                )
+                if isinstance(finding.observed_delta, (int, float))
+                else f"{finding.observed_delta} (allowed {finding.allowed_delta})"
+                if finding.observed_delta is not None
+                else f"{finding.old_value!r} → {finding.new_value!r}"
+            )
+            lines.append(
+                f"| {finding.metric_name or finding.rule} | {finding.change.value} | "
+                f"{steps} | {detail} | "
+                f"{'PASS' if finding.passed else 'FAIL'} |"
+            )
+    else:
+        lines.append("| — | — | — | No findings | PASS |")
+    if stability is not None:
+        lines.extend(
+            [
+                "",
+                "## Stability",
+                "",
+                f"Passing runs: **{stability['passed']}/{stability['total']}** "
+                f"(score {stability['score']:.3f}; "
+                f"minimum {stability['minimum_score']:.3f})",
+                "",
+                "| Rule | Passed | Total | Rate |",
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for rule, row in stability["per_rule"].items():
+            lines.append(
+                f"| {rule} | {row['passed']} | {row['total']} | {row['rate']:.3f} |"
+            )
+        for metric, row in stability["resources"].items():
+            lines.append(
+                f"- {metric} delta: median {row['median_delta']}, "
+                f"maximum {row['maximum_delta']}"
+            )
+    return "\n".join(lines)
 
 
 def comparison_report(

@@ -93,3 +93,49 @@ def test_wrong_field_type_has_clear_validation_error(tmp_path: Path) -> None:
     )
     with pytest.raises(TraceIOError, match="Invalid trace.*trace_id"):
         load_trace(path)
+
+
+def test_missing_trace_file_has_clear_error(tmp_path: Path) -> None:
+    """A missing trace file is reported as an IO error."""
+    with pytest.raises(TraceIOError, match="Could not read trace"):
+        load_trace(tmp_path / "missing.json")
+
+
+def test_save_rejects_unsupported_schema_version(tmp_path: Path) -> None:
+    """Writing a future trace version is rejected before serialization."""
+    trace = Trace(schema_version=2, trace_id="future", steps=[])
+    with pytest.raises(TraceIOError, match="Unsupported schema_version 2"):
+        save_trace(trace, tmp_path / "future.json")
+
+
+def test_save_reports_write_error(tmp_path: Path) -> None:
+    """A write failure is wrapped with the target path."""
+    target = tmp_path / "directory"
+    target.mkdir()
+    with pytest.raises(TraceIOError, match="Could not write trace"):
+        save_trace(Trace(schema_version=1, trace_id="x", steps=[]), target)
+
+
+def test_save_reports_non_json_argument(tmp_path: Path) -> None:
+    """Non-JSON values in arbitrary arguments are reported as write errors."""
+    trace = Trace(
+        schema_version=1,
+        trace_id="not-json",
+        steps=[Step(tool="search", arguments=object())],
+    )
+    with pytest.raises(TraceIOError, match="Could not write trace"):
+        save_trace(trace, tmp_path / "not-json.json")
+
+
+def test_large_trace_and_unicode_arguments_round_trip(tmp_path: Path) -> None:
+    """Large traces preserve ordered calls and Unicode JSON arguments."""
+    trace = Trace(
+        schema_version=1,
+        trace_id="large-雪",
+        steps=[Step(tool="lookup", arguments={"場所": "東京", "emoji": "🗺️"})] * 1500,
+    )
+    path = tmp_path / "large.json"
+    save_trace(trace, path)
+    loaded = load_trace(path)
+    assert len(loaded.steps) == 1500
+    assert loaded.steps[-1].arguments == {"場所": "東京", "emoji": "🗺️"}

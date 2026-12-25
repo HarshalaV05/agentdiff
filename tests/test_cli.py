@@ -57,9 +57,7 @@ def test_diff_regression_and_invalid_files_exit_codes(tmp_path) -> None:
     _trace(candidate, "other")
     runner = CliRunner()
     assert runner.invoke(app, ["diff", str(baseline), str(candidate)]).exit_code == 1
-    missing = runner.invoke(
-        app, ["diff", str(baseline), str(tmp_path / "missing")]
-    )
+    missing = runner.invoke(app, ["diff", str(baseline), str(tmp_path / "missing")])
     assert missing.exit_code == 2
     bad_policy = tmp_path / "bad.yaml"
     bad_policy.write_text("unknown: true\n")
@@ -94,3 +92,81 @@ def test_check_multiple_candidates_reports_summary(tmp_path) -> None:
     )
     assert result.exit_code == 1
     assert "1/2 passed" in result.stdout
+
+
+def test_check_stability_threshold_and_markdown(tmp_path) -> None:
+    baseline = tmp_path / "base.json"
+    _trace(baseline)
+    candidates = [tmp_path / f"candidate-{index}.json" for index in range(5)]
+    for path in candidates[:4]:
+        _trace(path)
+    _trace(candidates[4], "other")
+    policy = tmp_path / "policy.yaml"
+    policy.write_text(
+        f"version: 1\nbaseline: {baseline.name}\n"
+        "stability:\n  runs: 5\n  minimum_score: 0.8\n"
+    )
+    args = ["check", "--policy", str(policy), "--format", "markdown"]
+    for path in candidates:
+        args.extend(["--candidate", str(path)])
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0
+    assert "Passing runs: **4/5**" in result.stdout
+    assert "Verdict: PASS" in result.stdout
+
+
+def test_diff_markdown_lists_verdict_and_rule(tmp_path) -> None:
+    baseline, candidate = tmp_path / "base.json", tmp_path / "candidate.json"
+    _trace(baseline)
+    _trace(candidate, "other")
+    result = CliRunner().invoke(
+        app, ["diff", str(baseline), str(candidate), "--format", "markdown"]
+    )
+    assert result.exit_code == 1
+    assert "Verdict: FAIL" in result.stdout
+    assert "tool_sequence" in result.stdout
+
+
+def test_example_policy_accepts_good_and_rejects_regression() -> None:
+    """The checked in example policy gates its two documented candidates."""
+    runner = CliRunner()
+    base = [
+        "diff",
+        "examples/baseline.json",
+        "examples/candidate_ok.json",
+        "--policy",
+        "examples/agentdiff.yaml",
+    ]
+    good = runner.invoke(app, base)
+    bad = runner.invoke(
+        app, [*base[:2], "examples/candidate_regression.json", *base[3:]]
+    )
+    assert good.exit_code == 0
+    assert bad.exit_code == 1
+
+
+def test_metric_findings_name_metric_and_tolerance_in_all_formats() -> None:
+    """Metric output includes values, deltas, tolerance mode, and JSON labels."""
+    runner = CliRunner()
+    args = [
+        "diff",
+        "examples/baseline.json",
+        "examples/candidate_ok.json",
+        "--policy",
+        "examples/agentdiff.yaml",
+    ]
+    text = runner.invoke(app, args)
+    assert (
+        "total tokens: 191 -> 193 (delta +2, allowed 19.1, percent) PASS"
+        in text.stdout
+    )
+    markdown = runner.invoke(app, [*args, "--format", "markdown"])
+    assert "total tokens" in markdown.stdout
+    payload = runner.invoke(app, [*args, "--format", "json"])
+    metrics = [
+        finding
+        for finding in json.loads(payload.stdout)["comparison"]["findings"]
+        if finding["change"] == "metric"
+    ]
+    assert metrics[0]["metric_name"] == "input tokens"
+    assert metrics[0]["tolerance_mode"] == "percent"

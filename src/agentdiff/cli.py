@@ -15,7 +15,13 @@ from agentdiff.policy import (
     evaluate_policy_rules,
     load_policy,
 )
-from agentdiff.report import comparison_report, render_json, render_text
+from agentdiff.report import (
+    comparison_report,
+    render_json,
+    render_markdown,
+    render_text,
+)
+from agentdiff.stability import score_stability
 from agentdiff.trace_io import TraceIOError, load_trace
 
 app = typer.Typer(no_args_is_help=True)
@@ -75,6 +81,8 @@ def _emit(
     passed = result.passed and all(item.passed for item in policy_findings)
     if format == "json":
         typer.echo(render_json(comparison_report(result, policy_findings)))
+    elif format == "markdown":
+        typer.echo(render_markdown(title, result.findings + policy_findings, passed))
     else:
         typer.echo(render_text(title, result.findings + policy_findings, passed))
     return passed
@@ -88,8 +96,8 @@ def diff(
     format: str = typer.Option("text", "--format"),  # noqa: B008
 ) -> None:
     """Compare a baseline trace with a candidate trace."""
-    if format not in {"text", "json"}:
-        typer.echo("Format must be text or json", err=True)
+    if format not in {"text", "json", "markdown"}:
+        typer.echo("Format must be text, json, or markdown", err=True)
         raise typer.Exit(2)
     policy = _policy(policy_path)
     try:
@@ -109,8 +117,8 @@ def check(
     format: str = typer.Option("text", "--format"),  # noqa: B008
 ) -> None:
     """Check candidate traces against a policy for CI."""
-    if format not in {"text", "json"}:
-        typer.echo("Format must be text or json", err=True)
+    if format not in {"text", "json", "markdown"}:
+        typer.echo("Format must be text, json, or markdown", err=True)
         raise typer.Exit(2)
     policy = _policy(policy_path)
     baseline = baseline_path or (None if policy is None else policy.baseline)
@@ -133,20 +141,35 @@ def check(
         typer.echo("A baseline and at least one candidate are required", err=True)
         raise typer.Exit(2)
     entries: list[dict[str, Any]] = []
+    comparison_results: list[ComparisonResult] = []
+    all_policy_findings: list[list[Finding]] = []
     passed_count = 0
     try:
         for candidate_path in expanded:
             result, rule_findings = _run_comparison(baseline, candidate_path, policy)
+            comparison_results.append(result)
+            all_policy_findings.append(rule_findings)
             outcome = result.passed and all(item.passed for item in rule_findings)
             passed_count += int(outcome)
-            entries.append({
-                "candidate": str(candidate_path),
-                **comparison_report(result, rule_findings),
-            })
+            entries.append(
+                {
+                    "candidate": str(candidate_path),
+                    **comparison_report(result, rule_findings),
+                }
+            )
     except TraceIOError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
-    overall = passed_count == len(entries)
+    stability = (
+        None
+        if policy is None
+        else score_stability(comparison_results, all_policy_findings, policy)
+    )
+    overall = (
+        passed_count == len(entries)
+        if stability is None
+        else bool(stability["meets_minimum"])
+    )
     if format == "json":
         typer.echo(
             render_json(
@@ -157,16 +180,22 @@ def check(
                         "total": len(entries),
                         "passed_all": overall,
                     },
+                    "stability": stability,
                 }
             )
         )
+    elif format == "markdown":
+        findings = [
+            Finding.model_validate(item, strict=False)
+            for entry in entries
+            for item in entry["comparison"]["findings"] + entry["policy_findings"]
+        ]
+        typer.echo(render_markdown("check", findings, overall, stability))
     else:
         for entry, candidate_path in zip(entries, expanded, strict=True):
             findings = [
                 Finding.model_validate(item, strict=False)
-                for item in (
-                    entry["comparison"]["findings"] + entry["policy_findings"]
-                )
+                for item in (entry["comparison"]["findings"] + entry["policy_findings"])
             ]
             typer.echo(render_text(str(candidate_path), findings, entry["passed"]))
         typer.echo(
