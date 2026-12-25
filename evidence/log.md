@@ -1,1 +1,4 @@
 | 2026-12-22 | Build | deterministic diff core (compare.py) | GPT-6-Luna | high | core logic; design proposed and reviewed first, 8 changes requested before approval | 20 tests pass, 96% coverage, verified locally; XX% limit left | 7197bbc |
+| YYYY-MM-DD | Test/Automate | CI workflow on first push, failure diagnosed with a fresh-clone check | GPT-6-Luna | medium | broad session wrote CI; failure traced to an older commit; fix verified locally | CI red on 728846a, green on dcdc47c and 938fab7 (3.11 and 3.12); XX% limit left | 938fab7 |
+| 2026-12-23 | Test/Automate | CI workflow on first push, failure diagnosed with a fresh-clone check | GPT-6-Luna | medium | broad session wrote CI; failure traced to an older commit; fix verified locally | CI red on 728846a, green on dcdc47c and 938fab7 (3.11 and 3.12) | 938fab7 |
+
