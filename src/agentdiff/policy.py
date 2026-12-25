@@ -98,15 +98,7 @@ def load_policy(path: str | Path) -> Policy:
         raw: Any = yaml.safe_load(policy_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise PolicyError(f"Could not read policy {policy_path}: {exc}") from exc
-    _unknown_fields(raw, Policy)
-    try:
-        policy = Policy.model_validate(raw or {})
-    except ValidationError as exc:
-        details = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-            for error in exc.errors()
-        )
-        raise PolicyError(f"Invalid policy {policy_path}: {details}") from exc
+    policy = validate_policy_data(raw, policy_path)
     folder = policy_path.resolve().parent
     if policy.baseline is not None and not policy.baseline.is_absolute():
         policy.baseline = folder / policy.baseline
@@ -115,6 +107,29 @@ def load_policy(path: str | Path) -> Policy:
             item if item.is_absolute() else folder / item for item in policy.candidates
         ]
     return policy
+
+
+def validate_policy_data(raw: Any, label: str | Path = "<policy>") -> Policy:
+    """Validate raw version 1 policy data without resolving its paths."""
+    _unknown_fields(raw, Policy)
+    try:
+        policy = Policy.model_validate(raw or {})
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+            for error in exc.errors()
+        )
+        raise PolicyError(f"Invalid policy {label}: {details}") from exc
+    return policy
+
+
+def validate_policy_text(text: str, label: str | Path = "<policy>") -> Policy:
+    """Parse and validate serialized policy text using the loader's rules."""
+    try:
+        raw: Any = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise PolicyError(f"Invalid policy {label}: {exc}") from exc
+    return validate_policy_data(raw, label)
 
 
 def dump_policy(policy: Policy) -> str:
@@ -160,7 +175,7 @@ def evaluate_policy_rules(policy: Policy, trace: Trace) -> list[Finding]:
                 )
             )
     if policy.max_steps is not None:
-        count = len(trace.steps)
+        count = step_count(trace)
         findings.append(
             Finding(
                 change=ChangeType.METRIC,
@@ -171,3 +186,8 @@ def evaluate_policy_rules(policy: Policy, trace: Trace) -> list[Finding]:
             )
         )
     return findings
+
+
+def step_count(trace: Trace) -> int:
+    """Return the total number of recorded steps in a trace."""
+    return len(trace.steps)

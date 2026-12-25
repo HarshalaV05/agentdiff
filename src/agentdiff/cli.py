@@ -1,5 +1,6 @@
 """Command line interface for AgentDiff."""
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -7,13 +8,16 @@ import typer
 
 from agentdiff import __version__
 from agentdiff.compare import compare_traces
+from agentdiff.learn import AmbiguousTracesError, learn_policy
 from agentdiff.models import ComparisonResult, Finding
 from agentdiff.policy import (
     Policy,
     PolicyError,
     comparison_options,
+    dump_policy,
     evaluate_policy_rules,
     load_policy,
+    validate_policy_text,
 )
 from agentdiff.report import (
     comparison_report,
@@ -25,6 +29,61 @@ from agentdiff.stability import score_stability
 from agentdiff.trace_io import TraceIOError, load_trace
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.command()
+def learn(
+    traces: list[Path] = typer.Argument(...),  # noqa: B008
+    output: Path = typer.Option(..., "--output"),  # noqa: B008
+    headroom_percent: float = typer.Option(0, "--headroom-percent"),
+    force: bool = typer.Option(False, "--force"),
+) -> None:
+    """Learn a draft policy from known-good traces."""
+    if len(traces) < 2:
+        typer.echo("learn requires at least two traces", err=True)
+        raise typer.Exit(2)
+    if not math.isfinite(headroom_percent) or headroom_percent < 0:
+        typer.echo(
+            "headroom-percent must be a finite non-negative number", err=True
+        )
+        raise typer.Exit(2)
+    if output.exists() and not force:
+        typer.echo(
+            f"Output already exists: {output} (use --force to overwrite)", err=True
+        )
+        raise typer.Exit(2)
+    try:
+        loaded = [load_trace(path) for path in traces]
+        policy, notes, ignored = learn_policy(loaded, traces, output, headroom_percent)
+    except AmbiguousTracesError as exc:
+        typer.echo(f"Ambiguous tool sequences:\n{exc}", err=True)
+        raise typer.Exit(1) from exc
+    except (TraceIOError, ValueError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    serialized = dump_policy(policy)
+    try:
+        validate_policy_text(serialized, output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(serialized, encoding="utf-8")
+        load_policy(output)
+    except (OSError, PolicyError) as exc:
+        if output.exists() and not force:
+            output.unlink(missing_ok=True)
+        typer.echo(f"Could not write valid policy: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"Learned policy from {len(traces)} traces.")
+    if len(traces) == 2:
+        typer.echo("Review note: 3 or more traces are recommended.")
+    typer.echo(f"Baseline: {policy.baseline}")
+    typer.echo(f"Ignored argument paths: {', '.join(ignored) if ignored else 'none'}")
+    typer.echo(
+        f"Tolerances: tokens={policy.compare.tokens.mode.value}"
+        f"({policy.compare.tokens.value}), latency={policy.compare.latency.mode.value}"
+        f"({policy.compare.latency.value}), max_steps={policy.max_steps}"
+    )
+    for note in notes:
+        typer.echo(f"Review: {note}")
 
 
 def version_callback(value: bool) -> None:
@@ -68,6 +127,12 @@ def _run_comparison(
         baseline, candidate, None if policy is None else comparison_options(policy)
     )
     policy_findings = [] if policy is None else evaluate_policy_rules(policy, candidate)
+    for finding in policy_findings:
+        if finding.rule == "max_steps":
+            finding.baseline_step_index = len(baseline.steps)
+            finding.candidate_step_index = len(candidate.steps)
+            finding.old_value = len(baseline.steps)
+            finding.new_value = len(candidate.steps)
     return result, policy_findings
 
 

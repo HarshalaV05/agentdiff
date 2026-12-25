@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "trace_id": "good-1",
+  "steps": [
+    {"tool": "search", "arguments": {"query": "weather", "region": "west"}, "tokens": {"input": 10, "output": 4}, "latency_ms": 20},
+    {"tool": "summarize", "arguments": {"style": "brief"}, "tokens": {"input": 5, "output": 2}, "latency_ms": 10}
+  ]
+}

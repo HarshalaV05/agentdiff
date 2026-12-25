@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "trace_id": "ambiguous-1",
+  "steps": [{"tool": "search", "arguments": {"query": "weather"}}]
+}

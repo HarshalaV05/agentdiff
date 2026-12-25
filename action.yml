@@ -35,9 +35,12 @@ runs:
           args+=(--candidate "$candidate")
         done <<< "$AGENTDIFF_CANDIDATES"
         set +e
-        agentdiff "${args[@]}" > agentdiff-report.md
+        agentdiff "${args[@]}" > agentdiff-report.md 2>&1
         status=$?
         set -e
+        if [[ ! -s agentdiff-report.md ]]; then
+          printf 'AgentDiff produced no report (exit code %s)\n' "$status" > agentdiff-report.md
+        fi
         cat agentdiff-report.md
         echo "exit_code=$status" >> "$GITHUB_OUTPUT"
         exit 0
