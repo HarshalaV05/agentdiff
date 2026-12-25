@@ -13,10 +13,10 @@ The supplied research notes describe promptfoo, DeepEval, LangSmith AgentEvals, 
 Install from PyPI:
 
 ```bash
-pip install behaviordiff
+pip install traceparity
 ```
 
-The PyPI package is `behaviordiff`; it installs the `agentdiff` command.
+The PyPI package is `traceparity`; it installs the `agentdiff` command.
 
 From source:
 

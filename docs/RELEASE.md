@@ -6,7 +6,7 @@ This checklist prepares a release but does not publish it.
    `LICENSE` file consistent.
 2. Confirm the version in `pyproject.toml`, update `CHANGELOG.md`, and inspect
    the README quickstart and action example.
-   The PyPI project is `behaviordiff`; it installs the `agentdiff` command.
+   The PyPI project is `traceparity`; it installs the `agentdiff` command.
 3. Run `ruff check`, `mypy src`, `pytest`, and `python benchmarks/run_benchmark.py`.
 4. Build and inspect both distributions locally:
 
