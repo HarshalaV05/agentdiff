@@ -1,8 +1,22 @@
 """Command line interface for AgentDiff."""
 
+from pathlib import Path
+from typing import Any
+
 import typer
 
 from agentdiff import __version__
+from agentdiff.compare import compare_traces
+from agentdiff.models import ComparisonResult, Finding
+from agentdiff.policy import (
+    Policy,
+    PolicyError,
+    comparison_options,
+    evaluate_policy_rules,
+    load_policy,
+)
+from agentdiff.report import comparison_report, render_json, render_text
+from agentdiff.trace_io import TraceIOError, load_trace
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -25,3 +39,139 @@ def callback(
     ),
 ) -> None:
     """Show AgentDiff command help."""
+
+
+def _policy(path: Path | None) -> Policy | None:
+    """Load an optional policy, converting known input errors to exit code 2."""
+    if path is None:
+        return None
+    try:
+        return load_policy(path)
+    except PolicyError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+
+
+def _run_comparison(
+    baseline_path: Path, candidate_path: Path, policy: Policy | None
+) -> tuple[ComparisonResult, list[Finding]]:
+    """Load traces and evaluate comparison and candidate policy rules."""
+    baseline = load_trace(baseline_path)
+    candidate = load_trace(candidate_path)
+    result = compare_traces(
+        baseline, candidate, None if policy is None else comparison_options(policy)
+    )
+    policy_findings = [] if policy is None else evaluate_policy_rules(policy, candidate)
+    return result, policy_findings
+
+
+def _emit(
+    format: str,
+    title: str,
+    result: ComparisonResult,
+    policy_findings: list[Finding],
+) -> bool:
+    """Print one comparison in the selected format and return its outcome."""
+    passed = result.passed and all(item.passed for item in policy_findings)
+    if format == "json":
+        typer.echo(render_json(comparison_report(result, policy_findings)))
+    else:
+        typer.echo(render_text(title, result.findings + policy_findings, passed))
+    return passed
+
+
+@app.command()
+def diff(
+    baseline: Path = typer.Argument(...),  # noqa: B008
+    candidate: Path = typer.Argument(...),  # noqa: B008
+    policy_path: Path | None = typer.Option(None, "--policy"),  # noqa: B008
+    format: str = typer.Option("text", "--format"),  # noqa: B008
+) -> None:
+    """Compare a baseline trace with a candidate trace."""
+    if format not in {"text", "json"}:
+        typer.echo("Format must be text or json", err=True)
+        raise typer.Exit(2)
+    policy = _policy(policy_path)
+    try:
+        result, policy_findings = _run_comparison(baseline, candidate, policy)
+    except TraceIOError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    if not _emit(format, "diff", result, policy_findings):
+        raise typer.Exit(1)
+
+
+@app.command()
+def check(
+    policy_path: Path = typer.Option(..., "--policy"),  # noqa: B008
+    baseline_path: Path | None = typer.Option(None, "--baseline"),  # noqa: B008
+    candidates: list[Path] | None = typer.Option(None, "--candidate"),  # noqa: B008
+    format: str = typer.Option("text", "--format"),  # noqa: B008
+) -> None:
+    """Check candidate traces against a policy for CI."""
+    if format not in {"text", "json"}:
+        typer.echo("Format must be text or json", err=True)
+        raise typer.Exit(2)
+    policy = _policy(policy_path)
+    baseline = baseline_path or (None if policy is None else policy.baseline)
+    selected = candidates or (
+        [] if policy is None or policy.candidates is None else policy.candidates
+    )
+    expanded: list[Path] = []
+    for item in selected:
+        if item.is_dir():
+            expanded.extend(
+                sorted(
+                    path
+                    for path in item.iterdir()
+                    if path.is_file() and path.suffix.lower() == ".json"
+                )
+            )
+        else:
+            expanded.append(item)
+    if baseline is None or not expanded:
+        typer.echo("A baseline and at least one candidate are required", err=True)
+        raise typer.Exit(2)
+    entries: list[dict[str, Any]] = []
+    passed_count = 0
+    try:
+        for candidate_path in expanded:
+            result, rule_findings = _run_comparison(baseline, candidate_path, policy)
+            outcome = result.passed and all(item.passed for item in rule_findings)
+            passed_count += int(outcome)
+            entries.append({
+                "candidate": str(candidate_path),
+                **comparison_report(result, rule_findings),
+            })
+    except TraceIOError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    overall = passed_count == len(entries)
+    if format == "json":
+        typer.echo(
+            render_json(
+                {
+                    "candidates": entries,
+                    "summary": {
+                        "passed": passed_count,
+                        "total": len(entries),
+                        "passed_all": overall,
+                    },
+                }
+            )
+        )
+    else:
+        for entry, candidate_path in zip(entries, expanded, strict=True):
+            findings = [
+                Finding.model_validate(item, strict=False)
+                for item in (
+                    entry["comparison"]["findings"] + entry["policy_findings"]
+                )
+            ]
+            typer.echo(render_text(str(candidate_path), findings, entry["passed"]))
+        typer.echo(
+            f"Summary: {passed_count}/{len(entries)} passed: "
+            f"{'PASS' if overall else 'FAIL'}"
+        )
+    if not overall:
+        raise typer.Exit(1)
