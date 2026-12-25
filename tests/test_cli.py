@@ -145,6 +145,18 @@ def test_example_policy_accepts_good_and_rejects_regression() -> None:
     assert bad.exit_code == 1
 
 
+def test_check_uses_repository_example_paths_without_baseline() -> None:
+    """The check command resolves example paths from the repository root."""
+    runner = CliRunner()
+    base = ["check", "--policy", "examples/agentdiff.yaml"]
+    good = runner.invoke(app, [*base, "--candidate", "examples/candidate_ok.json"])
+    bad = runner.invoke(
+        app, [*base, "--candidate", "examples/candidate_regression.json"]
+    )
+    assert good.exit_code == 0
+    assert bad.exit_code == 1
+
+
 def test_metric_findings_name_metric_and_tolerance_in_all_formats() -> None:
     """Metric output includes values, deltas, tolerance mode, and JSON labels."""
     runner = CliRunner()
