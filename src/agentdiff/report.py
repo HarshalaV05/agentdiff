@@ -105,7 +105,8 @@ def render_markdown(
     stability: dict[str, Any] | None = None,
 ) -> str:
     """Render a comparison or check result as a concise Markdown report."""
-    lines = [f"# {title}", "", f"**Verdict: {'PASS' if passed else 'FAIL'}**", ""]
+    heading = "AgentDiff report" if title == "check" else title
+    lines = [f"# {heading}", "", f"**Verdict: {'PASS' if passed else 'FAIL'}**", ""]
     lines.extend(
         ["| Rule | Change | Steps | Delta / detail | Result |", "|---|---|---|---|---|"]
     )

@@ -85,6 +85,37 @@ Run `python benchmarks/run_benchmark.py` to regenerate benchmark cases and measu
 
 Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability scores passing runs over the supplied candidate count and checks `minimum_score`.
 
+## Learn a draft policy
+
+`agentdiff learn` builds a policy draft from known-good traces for human review:
+
+```bash
+agentdiff learn traces/good-1.json traces/good-2.json traces/good-3.json --output agentdiff.yaml
+```
+
+At least two traces are required; 3 or more are recommended because the sample
+size affects the inferred tolerances. Use `--headroom-percent N` to add that
+percentage of headroom to inferred metric tolerances and the maximum step count.
+Use `--force` to overwrite an existing output file.
+
+Learning requires every trace to contain tool calls and requires their tool
+sequences to match exactly. It selects a baseline trace whose token total (or
+step count when token measurements are unavailable) is closest to the sample
+median. The draft keeps tool sequence and arguments exact, ignores output,
+ignores argument paths that vary across the traces, and infers absolute token
+and latency tolerances from the observed spread plus any requested headroom.
+When a measurement is missing from a trace, its tolerance stays exact. The
+maximum step count is based on the largest observed count plus headroom.
+
+The command does not infer semantic equivalence between tools, output rules,
+argument transformations, or a policy for alternate tool sequences. Sequence
+disagreement is ambiguous and produces no policy. Treat the generated policy
+as a draft and review it before using it.
+
+`learn` exits with `0` on success, `1` when tool sequences are ambiguous, and
+`2` for invalid input or policy output (including too few traces, malformed
+traces, invalid headroom, or an existing output without `--force`).
+
 ## Limitations
 
 - AgentDiff evaluates supplied traces; it does not execute or instrument an agent.

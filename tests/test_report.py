@@ -65,4 +65,5 @@ def test_max_steps_markdown_row_shows_counts_and_limit_mode() -> None:
 
     report = render_markdown("check", [finding], True)
 
+    assert report.startswith("# AgentDiff report")
     assert "| max_steps | metric | 3 / 5 | 3 → 5 (max 20) | PASS |" in report
