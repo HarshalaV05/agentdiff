@@ -112,20 +112,34 @@ def _metric_total(trace: Trace, metric: str) -> int | float | None:
 def _metric_finding(
     metric: str, old: int | float | None, new: int | float | None, tolerance: Tolerance
 ) -> Finding:
+    metric_name = {
+        "input": "input tokens",
+        "output": "output tokens",
+        "total": "total tokens",
+        "latency": "latency",
+    }[metric]
     if old is None and new is None:
         return Finding(
             change=ChangeType.UNAVAILABLE,
             rule=metric,
+            old_value=old,
+            new_value=new,
             observed_delta="unavailable",
             allowed_delta="unavailable",
+            metric_name=metric_name,
+            tolerance_mode=tolerance.mode,
             passed=True,
         )
     if old is None or new is None:
         return Finding(
             change=ChangeType.UNAVAILABLE,
             rule=metric,
+            old_value=old,
+            new_value=new,
             observed_delta="unavailable",
             allowed_delta="unavailable",
+            metric_name=metric_name,
+            tolerance_mode=tolerance.mode,
             passed=False,
         )
     delta = new - old
@@ -139,8 +153,12 @@ def _metric_finding(
     return Finding(
         change=ChangeType.METRIC,
         rule=metric,
+        old_value=old,
+        new_value=new,
         observed_delta=delta,
         allowed_delta=allowed,
+        metric_name=metric_name,
+        tolerance_mode=tolerance.mode,
         passed=magnitude <= allowed,
     )
 

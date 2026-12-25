@@ -95,6 +95,8 @@ class Finding(BaseModel):
     new_value: Any = None
     observed_delta: float | str | None = None
     allowed_delta: float | str | None = None
+    metric_name: str | None = None
+    tolerance_mode: ToleranceMode | None = None
     passed: bool
 
 
