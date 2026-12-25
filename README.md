@@ -1,8 +1,10 @@
-# AgentDiff
+i# AgentDiff
 
 AgentDiff compares recorded AI agent traces and checks tool behavior and resource changes against a versioned policy.
 
 ## Why AgentDiff
+
+[Watch a 30-second demo](https://asciinema.org/a/3B9DzegbY7OQUZSn)
 
 Agent behavior can regress between versions, while a CI check needs a repeatable way to compare a baseline with candidate runs. AgentDiff reads local JSON traces and applies deterministic sequence, argument, and resource rules without calling an agent or a model service.
 
