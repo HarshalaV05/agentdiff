@@ -205,6 +205,13 @@ def check(
     if baseline is None or not expanded:
         typer.echo("A baseline and at least one candidate are required", err=True)
         raise typer.Exit(2)
+    if policy is not None and len(expanded) < policy.stability.runs:
+        typer.echo(
+            f"Policy requires at least {policy.stability.runs} candidates; "
+            f"received {len(expanded)}",
+            err=True,
+        )
+        raise typer.Exit(2)
     entries: list[dict[str, Any]] = []
     comparison_results: list[ComparisonResult] = []
     all_policy_findings: list[list[Finding]] = []

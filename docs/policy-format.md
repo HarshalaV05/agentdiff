@@ -33,6 +33,9 @@ ignored argument paths. Metric modes are `exact`, `absolute`, or `percent`;
 absolute and percent modes require a non-negative `value`. `forbidden_tools` and
 `max_steps` are optional. `max_steps` is inclusive. Stability defaults to one run
 and a minimum score of 1.0. Runs must be positive and the score must be in 0–1.
+For `check`, `runs` is the minimum number of candidates that must be supplied;
+fewer candidates produce an input error (exit code 2). Supplying more candidates
+than `runs` is allowed, and the stability score uses all supplied candidates.
 
 ## Learning a policy draft
 

@@ -110,6 +110,22 @@ def test_outputs_ignored_by_default_and_compared_when_enabled() -> None:
     )
 
 
+def test_non_tool_step_outputs_are_compared_at_matching_positions() -> None:
+    old = trace(Step(tool="x"), Step(tool=None, output="old response"))
+    new = trace(Step(tool="x"), Step(tool=None, output="new response"))
+    assert compare_traces(old, new).passed
+    result = compare_traces(old, new, ComparisonOptions(compare_outputs=True))
+    assert not result.passed
+    output_findings = [
+        finding
+        for finding in result.findings
+        if finding.rule == "output" and finding.change == ChangeType.OUTPUT
+    ]
+    assert len(output_findings) == 1
+    assert output_findings[0].baseline_step_index == 1
+    assert output_findings[0].candidate_step_index == 1
+
+
 def test_metric_tolerance_boundaries_are_symmetric() -> None:
     old = trace(Step(tokens=Usage(input=100, output=0), latency_ms=100.0))
     high = trace(Step(tokens=Usage(input=110, output=0), latency_ms=110.0))

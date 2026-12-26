@@ -20,7 +20,7 @@ def load_trace(path: str | Path) -> Trace:
         raw: Any = json.loads(trace_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise TraceIOError(f"Invalid JSON in trace {trace_path}: {exc.msg}") from exc
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise TraceIOError(f"Could not read trace {trace_path}: {exc}") from exc
 
     try:

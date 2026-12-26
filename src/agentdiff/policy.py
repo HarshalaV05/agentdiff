@@ -96,7 +96,7 @@ def load_policy(path: str | Path) -> Policy:
     policy_path = Path(path)
     try:
         raw: Any = yaml.safe_load(policy_path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise PolicyError(f"Could not read policy {policy_path}: {exc}") from exc
     policy = validate_policy_data(raw, policy_path)
     folder = policy_path.resolve().parent

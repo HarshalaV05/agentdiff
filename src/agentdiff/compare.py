@@ -287,6 +287,22 @@ def compare_traces(
                 )
             )
 
+    if selected.compare_outputs:
+        for index, (old_step, new_step) in enumerate(
+            zip(baseline.steps, candidate.steps, strict=False)
+        ):
+            if old_step.tool is None and new_step.tool is None:
+                findings.extend(
+                    _structure_findings(
+                        old_step.output,
+                        new_step.output,
+                        "output",
+                        ChangeType.OUTPUT,
+                        index,
+                        index,
+                    )
+                )
+
     metric_names = ("input", "output", "total", "latency")
     for metric in metric_names:
         if metric == "total":

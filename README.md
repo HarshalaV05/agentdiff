@@ -95,7 +95,7 @@ Run `python benchmarks/run_benchmark.py` to regenerate benchmark cases and measu
 
 ## Policy reference
 
-Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability scores passing runs over the supplied candidate count and checks `minimum_score`.
+Version 1 YAML fields, defaults, tolerance modes, and path behavior are documented in [docs/policy-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/policy-format.md). Trace schema and optional measurement semantics are in [docs/trace-format.md](https://github.com/HarshalaV05/agentdiff/blob/main/docs/trace-format.md). `check` accepts repeated `--candidate` flags or a directory containing JSON traces. Stability `runs` sets the minimum candidate count; extra candidates are allowed. Stability scores passing runs over all supplied candidates and checks `minimum_score`.
 
 ## Learn a draft policy
 

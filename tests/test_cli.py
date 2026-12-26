@@ -68,6 +68,33 @@ def test_diff_regression_and_invalid_files_exit_codes(tmp_path) -> None:
     assert invalid.exit_code == 2
 
 
+def test_invalid_utf8_trace_prints_short_error_without_traceback(tmp_path) -> None:
+    baseline, candidate = tmp_path / "base.json", tmp_path / "candidate.json"
+    baseline.write_bytes(b"\xff")
+    _trace(candidate)
+    result = CliRunner().invoke(app, ["diff", str(baseline), str(candidate)])
+    assert result.exit_code == 2
+    assert "Could not read trace" in result.output
+    assert "Traceback" not in result.output
+
+
+def test_invalid_utf8_policy_prints_short_error_without_traceback(tmp_path) -> None:
+    baseline, candidate, policy = (
+        tmp_path / "base.json",
+        tmp_path / "candidate.json",
+        tmp_path / "policy.yaml",
+    )
+    _trace(baseline)
+    _trace(candidate)
+    policy.write_bytes(b"\xff")
+    result = CliRunner().invoke(
+        app, ["diff", str(baseline), str(candidate), "--policy", str(policy)]
+    )
+    assert result.exit_code == 2
+    assert "Could not read policy" in result.output
+    assert "Traceback" not in result.output
+
+
 def test_check_multiple_candidates_reports_summary(tmp_path) -> None:
     """Check evaluates two candidates and fails when either regresses."""
     baseline, good, bad = (
@@ -113,6 +140,32 @@ def test_check_stability_threshold_and_markdown(tmp_path) -> None:
     assert result.exit_code == 0
     assert "Passing runs: **4/5**" in result.stdout
     assert "Verdict: PASS" in result.stdout
+
+
+def test_check_requires_at_least_policy_runs_candidates(tmp_path) -> None:
+    baseline, one, two, three = (
+        tmp_path / name for name in ("base.json", "one.json", "two.json", "three.json")
+    )
+    for path in (baseline, one, two, three):
+        _trace(path)
+    policy = tmp_path / "policy.yaml"
+    runner = CliRunner()
+
+    def check(runs: int, candidates: list) -> object:
+        policy.write_text(
+            f"version: 1\nbaseline: {baseline.name}\nstability:\n  runs: {runs}\n",
+            encoding="utf-8",
+        )
+        args = ["check", "--policy", str(policy)]
+        for candidate in candidates:
+            args.extend(["--candidate", str(candidate)])
+        return runner.invoke(app, args)
+
+    insufficient = check(5, [one])
+    assert insufficient.exit_code == 2
+    assert "requires at least 5 candidates" in insufficient.output
+    assert check(1, [one]).exit_code == 0
+    assert check(2, [one, two, three]).exit_code == 0
 
 
 def test_diff_markdown_lists_verdict_and_rule(tmp_path) -> None:
