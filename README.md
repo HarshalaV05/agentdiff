@@ -137,6 +137,7 @@ traces, invalid headroom, or an existing output without `--force`).
 - Tool sequence alignment is deterministic but does not infer semantic equivalence between calls.
 - The benchmark is a small synthetic suite, not evidence of performance on production agents or a comparison with other products.
 - The research notes identify competitive workflow coverage as unverified; the notes recommend checking sources again before making broader claims.
+- The repository includes fixes made after the 0.1.1 release (stability run count enforcement, non-tool output comparison, invalid UTF-8 handling); install from source to get them.
 
 ## GitHub Actions
 
