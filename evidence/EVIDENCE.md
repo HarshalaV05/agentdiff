@@ -6,7 +6,7 @@ AgentDiff compares recorded AI agent traces against a baseline and a versioned p
 - Release: https://github.com/HarshalaV05/agentdiff/releases/tag/v0.1.1
 - PyPI: https://pypi.org/project/traceparity/ (`pip install traceparity` installs the `agentdiff` command)
 - Demo recording: https://asciinema.org/a/3B9DzegbY7OQUZSn
-- Full session log: [evidence/log.md](log.md)
+- Full session log: [evidence/log.md](https://github.com/HarshalaV05/agentdiff/blob/main/evidence/log.md)
 
 ## How I used Codex
 
@@ -55,19 +55,19 @@ GitHub Actions CI runs ruff, mypy, and pytest on Python 3.11 and 3.12. A reusabl
 
 ## Screenshots
 
-![01-understand](screenshots/01-understand.png)
+![01-understand](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/01-understand.png)
 
-![02-plan](screenshots/02-plan.png)
+![02-plan](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/02-plan.png)
 
-![03-build-commits](screenshots/03-build-commits.png)
+![03-build-commits](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/03-build-commits.png)
 
-![04-test-ci](screenshots/04-test-ci.png)
+![04-test-ci](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/04-test-ci.png)
 
-![05-review-pr](screenshots/05-review-pr.png)
+![05-review-pr](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/05-review-pr.png)
 
-![06-github-release](screenshots/06-github-release.png)
+![06-github-release](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/06-github-release.png)
 
-![06-pypi-release](screenshots/06-pypi-release.png)
+![06-pypi-release](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/06-pypi-release.png)
 
-![07-demo-recording](screenshots/07-demo-recording.png)
+![07-demo-recording](https://raw.githubusercontent.com/HarshalaV05/agentdiff/main/evidence/screenshots/07-demo-recording.png)
 
