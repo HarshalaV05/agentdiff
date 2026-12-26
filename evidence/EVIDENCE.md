@@ -52,3 +52,22 @@ GitHub Actions CI runs ruff, mypy, and pytest on Python 3.11 and 3.12. A reusabl
 - Competitor research was gathered outside Codex (web research in a chat assistant) and checked against the linked sources before use.
 - The benchmark is a small synthetic suite. The README says so.
 - `agent-trajectory-diff` is a close competitor found late; I make no exclusivity claim.
+
+## Screenshots
+
+![01-understand](screenshots/01-understand.png)
+
+![02-plan](screenshots/02-plan.png)
+
+![03-build-commits](screenshots/03-build-commits.png)
+
+![04-test-ci](screenshots/04-test-ci.png)
+
+![05-review-pr](screenshots/05-review-pr.png)
+
+![06-github-release](screenshots/06-github-release.png)
+
+![06-pypi-release](screenshots/06-pypi-release.png)
+
+![07-demo-recording](screenshots/07-demo-recording.png)
+
