@@ -35,6 +35,8 @@ Milestones were one session each: trace models, diff core, policy format, `diff`
 ### Review
 I opened a pull request for `learn` and ran a strict review prompt in Codex. It raised 7 findings: empty traces writing `max_steps=0`, non-finite headroom crashing, a narrow self-acceptance test, unescaped Markdown cells, `None / None` metric rows, a mislabeled `max_steps` row, and missing docs. I fixed six in order of risk, each with a failing test first, and handled the seventh in the README. Pull request: https://github.com/HarshalaV05/agentdiff/pull/1
 
+Before submitting I ran a read-only review of the whole repository in the Codex CLI. It found three more issues (stability.runs was not enforced, output comparison skipped non-tool steps, and invalid UTF-8 input produced a traceback), and I fixed all three with regression tests (commit 7285008). It found no secrets in the files or git history.
+
 ### Document
 README (quickstart, example output, policy and `learn` reference, limitations, Actions usage), trace and policy format docs, changelog, release notes, and a terminal demo recording. I rendered the README on TestPyPI, found broken relative links and stale output, and fixed them before the real release.
 
