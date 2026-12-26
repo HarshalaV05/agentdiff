@@ -16,6 +16,7 @@ AgentDiff compares recorded AI agent traces against a baseline and a versioned p
 - Design before code: for the diff core and `learn`, I made Codex propose its design first. I requested 8 changes on the diff core and 6 on `learn` before approving.
 - Codex followed the rules: it paused to ask before adding PyYAML, and it refused to write the comparison doc from empty research notes instead of inventing facts.
 - I used `/status` at the start and during work to check my limit, and `/model` to see what my plan offered.
+- Token counts: I did not record per-session token usage. Codex printed totals at the end of some sessions, and /status showed 93% of my monthly limit left at the start.
 - Not used: scheduled tasks and skills. `@codex review`: see the note under Review.
 
 ## Stage by stage
